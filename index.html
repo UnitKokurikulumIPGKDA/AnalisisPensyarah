@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JKA ANALYTICS DASHBOARD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #00f2ff; --bg: #090b10; --card: #12151e; --text: #e2e8f0; }
+        body { background: var(--bg); color: var(--text); font-family: 'Lexend', sans-serif; padding: 25px; margin: 0; }
+        .wrapper { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 2px solid var(--neon); padding-bottom: 20px; margin-bottom: 35px; display: flex; justify-content: space-between; align-items: center; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 35px; }
+        .card { background: var(--card); padding: 25px; border-radius: 12px; border-left: 5px solid var(--neon); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .card h2 { font-size: 2.2rem; margin: 10px 0 0 0; color: #fff; font-weight: 800; }
+        .btn { background: var(--neon); color: #000; border: none; padding: 15px 35px; font-weight: 800; border-radius: 6px; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .btn:hover { transform: scale(1.03); filter: brightness(1.2); }
+        .table-wrap { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid #222; }
+        table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        th { background: rgba(0,242,255,0.05); padding: 12px; color: var(--neon); border: 1px solid #222; text-transform: uppercase; }
+        td { padding: 12px; border: 1px solid #222; vertical-align: top; }
+        .name-td { text-align: left; }
+        .name-main { color: #fff; font-weight: 800; font-size: 0.95rem; display: block; margin-bottom: 8px; }
+        .detail-item { font-size: 0.7rem; color: #888; margin-bottom: 5px; line-height: 1.4; border-left: 2px solid var(--neon); padding-left: 8px; }
+        .jum-td { font-weight: 900; color: var(--neon); font-size: 1.3rem; text-align: center; }
+        #status { font-family: 'JetBrains Mono'; font-size: 0.75rem; color: var(--neon); margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <header>
+        <div>
+            <h1 style="margin:0; letter-spacing:2px;">JKA LECTURER ANALYTICS v20</h1>
+            <div id="status">STATUS: READY</div>
+        </div>
+        <button class="btn" onclick="syncData()">Sync Data JKA</button>
+    </header>
+
+    <div class="stats">
+        <div class="card"><small>JUMLAH PENSYARAH</small><h2 id="total-p">0</h2></div>
+        <div class="card"><small>PURATA JAM (L)</small><h2 id="avg-j">0.0</h2></div>
+        <div class="card"><small>JUMLAH KELAS</small><h2 id="total-c">0</h2></div>
+        <div class="card"><small>GRAND TOTAL JAM</small><h2 id="grand-j">0</h2></div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th rowspan="2">BIL</th>
+                    <th rowspan="2">NAMA PENSYARAH & SENARAI KURSUS (LAJUR G)</th>
+                    <th colspan="2">PISMP</th>
+                    <th colspan="2">PDPP</th>
+                    <th rowspan="2">TOTAL JAM (SUM L)</th>
+                    <th rowspan="2">STATUS</th>
+                </tr>
+                <tr>
+                    <th>SEM</th><th>MING</th><th>SEM</th><th>MING</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <tr><td colspan="8" style="padding:60px; text-align:center; opacity:0.5;">Klik 'Sync Data JKA' untuk mulakan analisis lengkap...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // GANTIKAN DENGAN URL API ANDA
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzr_uqvuzP8d8ftcSTn9Zpwfox_u0bY_2UyY6DKbyNdugLN0hxgTpWaeRyermvrTnzT/exec';
+
+    async function syncData() {
+        const status = document.getElementById('status');
+        status.innerText = "STATUS: EXTRACTING NAMES (U), COURSES (G) & SUMMING HOURS (L)...";
+        try {
+            const resp = await fetch(API_URL);
+            const data = await resp.json();
+            if(data[0] && data[0].nama === "ERROR") { status.innerText = "ERROR: " + data[0].ps; return; }
+            renderTable(data);
+            status.innerText = "STATUS: BERJAYA DIKEMASKINI PADA " + new Date().toLocaleTimeString();
+        } catch (e) {
+            status.innerText = "STATUS: RALAT SAMBUNGAN API.";
+            console.error(e);
+        }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        let s_j = 0, s_c = 0;
+
+        data.forEach((row, i) => {
+            s_j += row.totalJamL;
+            s_c += row.senaraiKelas.length;
+            const tr = document.createElement('tr');
+            let listHtml = row.senaraiKelas.map(item => `<div class="detail-item">→ ${item}</div>`).join('');
+
+            tr.innerHTML = `
+                <td style="text-align:center">${i + 1}</td>
+                <td class="name-td">
+                    <span class="name-main">${row.nama}</span>
+                    <div style="margin-top:10px;">${listHtml}</div>
+                </td>
+                <td style="text-align:center">${row.ps.toFixed(1)}</td><td style="text-align:center">${row.pm.toFixed(1)}</td>
+                <td style="text-align:center">${row.pds.toFixed(1)}</td><td style="text-align:center">${row.pdm.toFixed(1)}</td>
+                <td class="jum-td">${row.totalJamL.toFixed(1)}</td>
+                <td style="text-align:center; color:${row.totalJamL > 15 ? '#ff4d4d' : '#00f2ff'}">
+                    ${row.totalJamL > 15 ? 'OVERLOAD' : 'OK'}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('total-p').innerText = data.length;
+        document.getElementById('avg-j').innerText = (s_j / data.length).toFixed(1);
+        document.getElementById('total-c').innerText = s_c;
+        document.getElementById('grand-j').innerText = s_j.toFixed(1);
+    }
+</script>
+</body>
+</html>
